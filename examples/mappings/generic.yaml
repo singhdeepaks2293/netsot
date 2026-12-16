@@ -1,0 +1,18 @@
+# Generic REST: YAML is the whole mapping. Experimental safety contract:
+# origin-pinned, read-only unless allow_unverified_writes, no sync push.
+mapping_version: 1
+adapter: generic.rest
+model_version: "0.1.0"
+entities:
+  device:
+    dict_merge: merge
+    fields:
+      hostname: name
+      state:
+        canonical: status
+        enum: {up: active, down: inactive}
+      site_id: {canonical: site, ref: site}
+    custom_fields:
+      - name: owner_team
+        type: text
+        vendor_field: attributes.owner_team

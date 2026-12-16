@@ -1,0 +1,39 @@
+# Example YAML normalization for NetBox. User-editable: field renames, enum
+# maps, transforms, custom fields. Loaded from trusted startup path only.
+mapping_version: 1
+adapter: netbox
+model_version: "0.1.0"
+vendor_version_range: ">=4.0,<5.0"
+entities:
+  site:
+    dict_merge: replace_dict
+    fields:
+      name: name
+      slug: slug
+      status.value:
+        canonical: status
+        enum: {active: active, planned: planned, retired: retired}
+      physical_address: physical_address
+      description: {canonical: description, clear_value: ""}
+    custom_fields:
+      - name: owner_team
+        type: text
+        vendor_field: custom_fields.owner_team
+  device:
+    dict_merge: replace_dict
+    fields:
+      name: name
+      site: {canonical: site, ref: site}
+      status.value:
+        canonical: status
+        enum: {active: active, offline: inactive, planned: planned}
+      serial: {canonical: serial, clear_value: ""}
+      description: {canonical: description, clear_value: ""}
+    custom_fields:
+      - name: criticality
+        type: enum
+        choices: [low, medium, high, critical]
+        vendor_field: custom_fields.criticality
+      - name: owner_team
+        type: text
+        vendor_field: custom_fields.owner_team

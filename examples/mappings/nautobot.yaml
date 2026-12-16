@@ -1,0 +1,26 @@
+mapping_version: 1
+adapter: nautobot
+model_version: "0.1.0"
+vendor_version_range: ">=2.0,<3.0"
+entities:
+  site:
+    dict_merge: replace_dict
+    fields:
+      name: name
+      status.name: {canonical: status, read_only: true}
+      description: {canonical: description, clear_value: ""}
+    custom_fields:
+      - name: owner_team
+        type: text
+        vendor_field: custom_fields.owner_team
+  device:
+    dict_merge: replace_dict
+    fields:
+      name: name
+      location: {canonical: site, ref: site}
+      serial: {canonical: serial, clear_value: ""}
+    custom_fields:
+      - name: criticality
+        type: enum
+        choices: [low, medium, high, critical]
+        vendor_field: custom_fields.criticality

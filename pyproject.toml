@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netsot"
+version = "0.1.0"
+description = "Reusable Network Source-of-Truth adapter module: vendor APIs normalized to one canonical model and back"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary - see README" }
+dependencies = [
+    "pydantic>=2.0",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "pyyaml>=6"]
+yaml = ["pyyaml>=6"]
+api = ["fastapi>=0.110", "uvicorn>=0.29"]
+
+[project.entry-points."netsot.adapters"]
+"netbox" = "netsot.adapters.netbox:NetBoxAdapter"
+"nautobot" = "netsot.adapters.nautobot:NautobotAdapter"
+"infrahub" = "netsot.adapters.infrahub:InfrahubAdapter"
+"phpipam" = "netsot.adapters.phpipam:PhpIpamAdapter"
+"nipap" = "netsot.adapters.nipap:NipapAdapter"
+"infoblox.nios" = "netsot.adapters.infoblox_nios:InfobloxNiosAdapter"
+"infoblox.bloxone" = "netsot.adapters.infoblox_bloxone:InfobloxBloxOneAdapter"
+"bluecat.address_manager" = "netsot.adapters.bluecat:BlueCatAdapter"
+"efficientip.solidserver" = "netsot.adapters.efficientip:EfficientIpAdapter"
+"micetro" = "netsot.adapters.micetro:MicetroAdapter"
+"servicenow.cmdb_ire" = "netsot.adapters.servicenow:ServiceNowCmdbAdapter"
+"device42" = "netsot.adapters.device42:Device42Adapter"
+"bmc.helix_cmdb" = "netsot.adapters.bmc_helix:BmcHelixAdapter"
+"solarwinds.swis" = "netsot.adapters.solarwinds:SolarWindsAdapter"
+"manageengine.oputils" = "netsot.adapters.oputils:OpUtilsAdapter"
+"lansweeper" = "netsot.adapters.lansweeper:LansweeperAdapter"
+"ralph" = "netsot.adapters.ralph:RalphAdapter"
+"opendcim" = "netsot.adapters.opendcim:OpenDcimAdapter"
+"teemip" = "netsot.adapters.teemip:TeemIpAdapter"
+"gestioip" = "netsot.adapters.gestioip:GestioIpAdapter"
+"opentext.ucmdb" = "netsot.adapters.ucmdb:UcmdbAdapter"
+"jira.assets" = "netsot.adapters.jira_assets:JiraAssetsAdapter"
+"netterrain" = "netsot.adapters.netterrain:NetTerrainAdapter"
+"suzieq" = "netsot.adapters.suzieq:SuzieQAdapter"
+"netdisco" = "netsot.adapters.netdisco:NetdiscoAdapter"
+"peeringdb" = "netsot.adapters.peeringdb:PeeringDbAdapter"
+"generic.rest" = "netsot.adapters.generic:GenericRestAdapter"
+"file.csv_yaml" = "netsot.adapters.file_adapter:FileAdapter"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

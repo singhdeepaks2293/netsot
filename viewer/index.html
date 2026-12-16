@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>netsot — viewer (read-only)</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:2rem;background:#0f1420;color:#e6ebf5}
+h1{font-size:1.4rem} h2{font-size:1.05rem;margin-top:2rem;color:#9fc1ff}
+.banner{background:#5a3b00;border:1px solid #d99a00;color:#ffe1a8;padding:.8rem 1rem;border-radius:8px}
+.row{display:flex;gap:.6rem;flex-wrap:wrap} .box{background:#1a2338;border:1px solid #33415e;border-radius:8px;padding:.8rem 1rem;min-width:150px}
+.box b{color:#9fc1ff} .arrow{align-self:center;font-size:1.3rem;color:#7d8fb3}
+table{border-collapse:collapse;width:100%;font-size:.88rem} .wrap{max-width:1100px;margin:auto} p,li{line-height:1.55} a{color:#9fc1ff} td,th{border:1px solid #33415e;padding:.4rem .55rem;text-align:left}
+th{background:#1a2338} code{color:#ffd479} pre{background:#111827;padding:1rem;border-radius:8px;overflow:auto;font-size:.82rem}
+.mock{color:#ffb86b;font-weight:600}
+</style></head><body><div class="wrap">
+<h1>netsot — Network Source-of-Truth adapters <small>(viewing only)</small></h1>
+<div class="banner"><b>Honest verification tiers.</b> Most adapters are
+<b>docs_synthetic</b>: mock-contract verified from official docs, read-only
+by default, live-unverified. PeeringDB list/get = <b>live</b> (public API,
+2026-12-16). EfficientIP + openDCIM = docs-insufficient scaffolds.
+Sample data is <span class="mock">MOCK</span>. Read-only page: no write
+actions, no credentials.</div>
+<h2>What was created</h2>
+<p><b>netsot</b> is a reusable Python module (28 adapter classes) that talks to
+Network Source-of-Truth vendor APIs and normalizes everything into
+<b>one canonical model</b> (site, device, interface, IP, prefix, VLAN, VRF,
+DNS/DHCP, CMDB…) and back. Use it as a library in any project, or run it as
+an <b>API service</b>. Normalization is <b>YAML-driven</b> and you can add your
+own <b>custom fields</b> in YAML. This page is viewing-only.</p>
+<ul>
+<li>Groups: A NetBox/Nautobot/Infrahub/phpIPAM/NIPAP · B Infoblox NIOS+BloxOne/BlueCat/EfficientIP/Micetro · C ServiceNow IRE/Device42/BMC Helix/SolarWinds/OpUtils/Lansweeper · D Ralph/openDCIM/TeemIP/GestióIP/UCMDB/Jira Assets/netTerrain/SuzieQ/Netdisco/PeeringDB · plus Generic REST + CSV/YAML file.</li>
+<li>Safety: docs-only adapters read-only by default, writes opt-in; origin-pinning (token never cross-origin); delete needs confirm; partial reads labelled.</li>
+</ul>
+<h2>How to use — install</h2>
+<pre>pip install "netsot[yaml,api] @ git+https://github.com/singhdeepaks2293/netsot.git"
+# or clone + editable:
+git clone https://github.com/singhdeepaks2293/netsot.git
+cd netsot &amp;&amp; python -m venv .venv &amp;&amp; .venv/bin/pip install -e ".[dev,api]"</pre>
+<h2>How to use — 5-minute quickstart</h2>
+<pre>import asyncio, os
+from netsot import AdapterConfig, create_adapter, list_manifests
+
+print([m.registry_id for m in list_manifests()])   # 28 products, explicit IDs
+
+async def main():
+    config = AdapterConfig(
+        instance_id="netbox-lab",
+        base_url="https://netbox.example.com",
+        token=os.environ["NETBOX_TOKEN"],   # injected, never hardcoded
+    )
+    async with create_adapter("netbox", config) as adapter:
+        print(await adapter.health())
+        print(adapter.capabilities().verification_tier)  # honest tier
+        result = await adapter.list("device")            # canonical objects
+        print(result.completeness, result.total_count)
+        for d in result.items:
+            print(d.external_id, d.name, d.status)
+
+asyncio.run(main())</pre>
+<h2>Architecture</h2>
+<div class="row">
+<div class="box"><b>Any project</b><br>library import or<br>API as a service</div><div class="arrow">⇄</div>
+<div class="box"><b>Canonical model</b><br>core + DCIM/DDI/CMDB<br>YAML normalization<br>+ user custom fields</div><div class="arrow">⇄</div>
+<div class="box"><b>Adapter classes</b><br>one class per product<br>explicit registry IDs</div><div class="arrow">⇄</div>
+<div class="box"><b>Vendor SoT</b><br>vendor-native API<br>origin-pinned</div>
+</div>
+<h2>All vendors (28 registered)</h2>
+<table><tr><th>Registry ID</th><th>Product</th><th>Transport</th><th>State</th><th>Verification tier</th><th>Profiles</th></tr>
+<tr><td><code>bluecat.address_manager</code></td><td>BlueCat Address Manager</td><td>rest</td><td>implemented</td><td>docs_synthetic</td><td>core, ddi</td></tr>
+<tr><td><code>bmc.helix_cmdb</code></td><td>BMC Helix CMDB</td><td>rest</td><td>experimental</td><td>docs_synthetic</td><td>cmdb</td></tr>
+<tr><td><code>device42</code></td><td>Device42</td><td>rest</td><td>implemented</td><td>docs_synthetic</td><td>core, dcim, cmdb</td></tr>
+<tr><td><code>efficientip.solidserver</code></td><td>EfficientIP SOLIDserver</td><td>rest</td><td>scaffold</td><td>none</td><td>core, ddi</td></tr>
+<tr><td><code>file.csv_yaml</code></td><td>CSV/YAML file</td><td>file</td><td>implemented</td><td>docs_synthetic</td><td>core, dcim, ddi, cmdb</td></tr>
+<tr><td><code>generic.rest</code></td><td>Generic REST (YAML mapping)</td><td>rest</td><td>experimental</td><td>docs_synthetic</td><td>core, dcim, ddi, cmdb</td></tr>
+<tr><td><code>gestioip</code></td><td>GestióIP</td><td>rest</td><td>experimental</td><td>docs_synthetic</td><td>core</td></tr>
+<tr><td><code>infoblox.bloxone</code></td><td>Infoblox BloxOne DDI</td><td>rest</td><td>implemented</td><td>docs_synthetic</td><td>core, ddi</td></tr>
+<tr><td><code>infoblox.nios</code></td><td>Infoblox NIOS (WAPI)</td><td>rest</td><td>implemented</td><td>docs_synthetic</td><td>core, ddi</td></tr>
+<tr><td><code>infrahub</code></td><td>Infrahub</td><td>graphql</td><td>experimental</td><td>docs_synthetic</td><td>core, dcim</td></tr>
+<tr><td><code>jira.assets</code></td><td>Jira Assets</td><td>rest</td><td>implemented</td><td>docs_synthetic</td><td>cmdb</td></tr>
+<tr><td><code>lansweeper</code></td><td>Lansweeper</td><td>graphql</td><td>experimental</td><td>docs_synthetic</td><td>core, cmdb</td></tr>
+<tr><td><code>manageengine.oputils</code></td><td>ManageEngine OpUtils</td><td>rest</td><td>experimental</td><td>docs_synthetic</td><td>core</td></tr>
+<tr><td><code>micetro</code></td><td>Men&amp;Mice Micetro</td><td>json-rpc</td><td>implemented</td><td>docs_synthetic</td><td>core, ddi</td></tr>
+<tr><td><code>nautobot</code></td><td>Nautobot</td><td>rest</td><td>implemented</td><td>docs_synthetic</td><td>core, dcim</td></tr>
+<tr><td><code>netbox</code></td><td>NetBox</td><td>rest</td><td>implemented</td><td>docs_synthetic</td><td>core, dcim</td></tr>
+<tr><td><code>netdisco</code></td><td>Netdisco</td><td>rest</td><td>read_only</td><td>docs_synthetic</td><td>core</td></tr>
+<tr><td><code>netterrain</code></td><td>netTerrain</td><td>rest</td><td>experimental</td><td>docs_synthetic</td><td>core, dcim</td></tr>
+<tr><td><code>nipap</code></td><td>NIPAP</td><td>xml-rpc</td><td>implemented</td><td>docs_synthetic</td><td>core</td></tr>
+<tr><td><code>opendcim</code></td><td>openDCIM</td><td>rest</td><td>scaffold</td><td>none</td><td>dcim</td></tr>
+<tr><td><code>opentext.ucmdb</code></td><td>OpenText UCMDB</td><td>rest</td><td>experimental</td><td>docs_synthetic</td><td>cmdb</td></tr>
+<tr><td><code>peeringdb</code></td><td>PeeringDB</td><td>rest</td><td>read_only</td><td>docs_synthetic (list/get=live)</td><td>core</td></tr>
+<tr><td><code>phpipam</code></td><td>phpIPAM</td><td>rest</td><td>implemented</td><td>docs_synthetic</td><td>core, ddi</td></tr>
+<tr><td><code>ralph</code></td><td>Ralph</td><td>rest</td><td>implemented</td><td>docs_synthetic</td><td>core, dcim</td></tr>
+<tr><td><code>servicenow.cmdb_ire</code></td><td>ServiceNow CMDB (IRE)</td><td>rest</td><td>implemented</td><td>docs_synthetic</td><td>cmdb</td></tr>
+<tr><td><code>solarwinds.swis</code></td><td>SolarWinds (SWIS/SWQL)</td><td>swis</td><td>experimental</td><td>docs_synthetic</td><td>core</td></tr>
+<tr><td><code>suzieq</code></td><td>SuzieQ</td><td>rest</td><td>read_only</td><td>docs_synthetic</td><td>core</td></tr>
+<tr><td><code>teemip</code></td><td>TeemIP</td><td>rest</td><td>experimental</td><td>docs_synthetic</td><td>core, ddi</td></tr>
+</table>
+<h2>CRUD methods</h2>
+<table><tr><th>Operation</th><th>Library</th><th>API service</th><th>Notes</th></tr>
+<tr><td>GET list/get/search</td><td><code>list()</code> <code>get()</code> <code>search()</code></td><td><code>GET /entities/{type}[/{id}]</code></td><td>completeness labelled</td></tr>
+<tr><td>POST create</td><td><code>create(type, entity)</code></td><td><code>POST /entities/{type}</code></td><td>never auto-retried</td></tr>
+<tr><td>PATCH update</td><td><code>update(type, id, patch)</code></td><td><code>PATCH /entities/{type}/{id}</code></td><td>unset=omit · null=clear · value=set</td></tr>
+<tr><td>PUT</td><td>internal where vendor merge semantics (e.g. Infoblox WAPI)</td><td>no PUT endpoint by design</td><td>check <code>capabilities().update_semantics</code></td></tr>
+<tr><td>DELETE</td><td><code>delete(type, id, confirm=True)</code></td><td><code>DELETE …?confirm=true</code></td><td><code>dry_run</code> shows plan first</td></tr>
+<tr><td>Bulk</td><td><code>bulk_create/update/delete</code></td><td>—</td><td>only where declared; NetBox chunked 100, non-atomic</td></tr>
+</table>
+<pre>from netsot import Ref, make_sync
+from netsot.models import Site, Device
+
+site = await adapter.create("site", Site(name="Pune DC", slug="pune-dc"))
+await adapter.update("device", "42", Device(description=None))  # clear field
+await adapter.delete("device", "42", confirm=True)
+
+with make_sync(create_adapter("netbox", config)) as sync:  # sync facade
+    devices = sync.list("device")</pre>
+<h2>YAML normalization + add your custom field</h2>
+<pre># my-mapping.yaml  (trusted startup file; AdapterConfig(mapping_yaml="my-mapping.yaml"))
+mapping_version: 1
+adapter: netbox
+model_version: "0.1.0"
+entities:
+  device:
+    dict_merge: replace_dict
+    fields:
+      name: name
+      site: {canonical: site, ref: site}
+      status.value: {canonical: status, enum: {active: active, offline: inactive}}
+    custom_fields:
+      - name: criticality
+        type: enum
+        choices: [low, medium, high, critical]
+        vendor_field: custom_fields.criticality
+      - name: owner_team
+        type: text
+        vendor_field: custom_fields.owner_team</pre>
+<pre>await adapter.create("device", Device(
+    name="switch01", status="active",
+    site=Ref(entity_type="site", external_id="1"),
+    device_type=Ref(entity_type="devicetype", external_id="3"),
+    role=Ref(entity_type="devicerole", external_id="1"),
+    custom_fields={"criticality": "high", "owner_team": "netops"}))
+await adapter.update("device", "42", Device(custom_fields={"owner_team": None}))  # clear one key</pre>
+<p>Create the field in the vendor first; YAML declares mapping only, it does not
+mutate vendor schema. Unknown custom field on write is rejected; unknown vendor
+field on read is preserved read-only in <code>extensions</code>.</p>
+<h2>API as a service</h2>
+<pre>NETSOT_ADAPTER=netbox NETSOT_BASE_URL=https://netbox.example.com \
+NETSOT_TOKEN="$NETBOX_TOKEN" NETSOT_MAPPING_YAML=examples/mappings/netbox.yaml \
+uvicorn netsot.api:app --port 8080
+
+curl localhost:8080/health
+curl localhost:8080/adapters
+curl localhost:8080/capabilities
+curl localhost:8080/model
+curl "localhost:8080/entities/device?limit=10"
+curl -X POST localhost:8080/entities/site -H 'Content-Type: application/json' \
+  -d '{"name":"Pune DC","slug":"pune-dc","custom_fields":{"owner_team":"netops"}}'
+curl -X PATCH localhost:8080/entities/device/42 -H 'Content-Type: application/json' \
+  -d '{"description": null}'
+curl -X DELETE "localhost:8080/entities/device/42?confirm=true"</pre>
+<p>Env: <code>NETSOT_ADAPTER</code> <code>NETSOT_BASE_URL</code> <code>NETSOT_TOKEN</code>
+<code>NETSOT_USERNAME/PASSWORD</code> <code>NETSOT_AUTH_SCHEME</code> <code>NETSOT_INSTANCE_ID</code>
+<code>NETSOT_MAPPING_YAML</code> <code>NETSOT_ALLOW_UNVERIFIED_WRITES</code>
+<code>NETSOT_EXPERIMENTAL</code> <code>NETSOT_ADDITIONAL_ORIGINS</code>
+<code>NETSOT_OPTIONS_JSON</code> <code>NETSOT_FILE_ROOT</code>. Deploy behind your own auth/TLS.</p>
+<h2>Safety gates</h2>
+<ul>
+<li><b>docs_synthetic</b> = mock-contract from official docs, read-only by default; writes need <code>allow_unverified_writes=True</code>.</li>
+<li><b>live</b> = verified on real/public instance (PeeringDB list/get). <b>none</b> = scaffold, no fabricated ops (EfficientIP, openDCIM).</li>
+<li>Origin-pinning, TLS verify default, credentials never logged/returned, POST never auto-retried, untested majors refused.</li>
+</ul>
+<h2>API service endpoints</h2>
+<table>
+<tr><td><code>GET /adapters</code></td><td>manifest: all products + tiers</td></tr>
+<tr><td><code>GET /health</code> · <code>/capabilities</code> · <code>/model</code></td><td>health, capabilities, canonical model + mapping provenance/custom fields</td></tr>
+<tr><td><code>GET/POST/PATCH/DELETE /entities/{type}[/{id}]</code></td><td>canonical CRUD (write gates apply)</td></tr>
+<tr><td><code>GET /viewer</code></td><td>this read-only page</td></tr></table>
+<h2><span class="mock">MOCK</span> normalized sample</h2>
+<pre>{"device": {"external_id": "10", "name": "switch01", "status": "active",
+  "custom_fields": {"criticality": "high", "owner_team": "netops"}}}</pre>
+<p>PATCH trichotomy: unset=omit · explicit null=clear · value=set.
+Custom fields per-key same rule. YAML mapping examples:
+<code>examples/mappings/netbox.yaml</code>, <code>nautobot.yaml</code>,
+<code>generic.yaml</code>. Provenance: <code>docs/vendors.md</code>.</p>
+</div></body></html>
