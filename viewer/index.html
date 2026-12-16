@@ -162,6 +162,18 @@ curl -X DELETE "localhost:8080/entities/device/42?confirm=true"</pre>
 <code>NETSOT_MAPPING_YAML</code> <code>NETSOT_ALLOW_UNVERIFIED_WRITES</code>
 <code>NETSOT_EXPERIMENTAL</code> <code>NETSOT_ADDITIONAL_ORIGINS</code>
 <code>NETSOT_OPTIONS_JSON</code> <code>NETSOT_FILE_ROOT</code>. Deploy behind your own auth/TLS.</p>
+<h2>Sync to a database, normalized (example)</h2>
+<p><code>examples/sync_netbox_to_database.py</code> — pull canonical objects
+from NetBox (or any adapter via <code>--adapter</code>) and upsert into
+SQLite <code>sot_objects</code> (normalized columns + <code>data_json</code> +
+content hash), with <code>sot_sync_runs</code> audit and
+<code>sot_devices</code>/<code>sot_sites</code> views.</p>
+<pre>NETBOX_URL=https://netbox.example.com NETBOX_TOKEN=... \
+  python examples/sync_netbox_to_database.py --db sot.db
+# --mirror deletes missing rows (off by default, max-delete guard)</pre>
+<p>Partial pull aborts and writes nothing; mirror delete only from a
+complete pull under the delete-percent guard. Postgres: JSONB + same
+upsert pattern.</p>
 <h2>Safety gates</h2>
 <ul>
 <li><b>docs_synthetic</b> = mock-contract from official docs, read-only by default; writes need <code>allow_unverified_writes=True</code>.</li>

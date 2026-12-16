@@ -468,6 +468,74 @@ CSV types come from the canonical model (declared, not inferred);
 empty cells are omitted, not zero-filled.
 
 
+## Sync NetBox (or any SoT) to a database, normalized
+
+Working example: [`examples/sync_netbox_to_database.py`](examples/sync_netbox_to_database.py).
+It pulls canonical objects through an adapter and upserts them into
+SQLite — the same script and tables work for every vendor, only
+`--adapter` changes:
+
+```bash
+NETBOX_URL=https://netbox.example.com NETBOX_TOKEN=... \
+    python examples/sync_netbox_to_database.py --db sot.db
+# site: inserted=1 updated=0 unchanged=0 deleted=0
+# device: inserted=42 updated=0 unchanged=0 deleted=0
+# total: inserted=... -> sot.db
+
+# same sync from Nautobot / Infoblox / ServiceNow instead:
+NETBOX_URL=https://nautobot.example.com NETBOX_TOKEN=... \
+    python examples/sync_netbox_to_database.py --adapter nautobot --db sot.db
+```
+
+Flow:
+
+```
+NetBox (vendor shape) -> netsot adapter -> canonical Site/Device/IP/...
+                      -> upsert by (instance_id, entity_type, external_id)
+                      -> SQLite sot_objects (normalized columns + data_json)
+```
+
+Default entities: `site,device,interface,ipaddress,prefix,vlan`
+(`--entities` to change). Tables:
+
+```sql
+sot_objects(instance_id, entity_type, external_id, natural_key, name,
+            status, data_json, content_hash, synced_at,
+            PRIMARY KEY (instance_id, entity_type, external_id))
+sot_sync_runs(id, instance_id, adapter, started_at, finished_at, status,
+              mirror, entities_json, counts_json, error)   -- audit
+```
+
+`data_json` is the full canonical model, so custom fields, refs and tags
+survive; `content_hash` (SHA-256 of canonical JSON, provenance excluded)
+drives inserted/updated/unchanged counts. Query it relationally via the
+created views or JSON extraction:
+
+```sql
+SELECT name, status, site_external_id FROM sot_devices
+WHERE status = 'active';
+SELECT name, json_extract(data_json, '$.custom_fields.criticality')
+FROM sot_objects WHERE entity_type = 'device';
+```
+
+Safety rules:
+
+- **Completeness gate:** a pull that is not `complete` (partial/unknown/
+  failed) aborts the sync with a clear error and writes nothing — a
+  permission-filtered pull is never mistaken for the full inventory.
+  All entities are pulled and checked before any row is written.
+- **Mirror delete off by default:** rows gone from the SoT are kept.
+  `--mirror` deletes only from a complete pull, prints the deletion
+  count, and `--max-delete-percent` (default 10) refuses mass deletions.
+- Credentials from environment only (`NETBOX_URL`/`NETBOX_TOKEN`, or
+  `NETSOT_BASE_URL`/`NETSOT_TOKEN`); never stored in the database.
+
+Postgres: same pattern — `data_json` becomes `JSONB`, upsert becomes
+`INSERT ... ON CONFLICT (instance_id, entity_type, external_id) DO
+UPDATE`, views use `data_json->>'name'` /
+`data_json#>>'{site,external_id}'`. Shape, hash change-detection,
+completeness gate and mirror guard stay identical.
+
 ## API as a service (optional extra)
 
 The core library is framework-free; the service is a thin FastAPI layer
